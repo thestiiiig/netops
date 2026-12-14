@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+clab-netops/
+backups/
+alerts.log
+.DS_Store

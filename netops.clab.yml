@@ -1,0 +1,55 @@
+name: netops
+topology:
+  kinds:
+    linux:
+      image: quay.io/frrouting/frr:10.2.1
+  nodes:
+    hq:
+      kind: linux
+      binds: [daemons:/etc/frr/daemons, hq.conf:/etc/frr/frr.conf]
+      exec:
+        - ip addr add 10.255.0.1/32 dev lo
+        - ip addr add 10.0.12.1/30 dev eth1
+        - ip addr add 10.0.13.1/30 dev eth2
+        - ip addr add 192.168.1.1/24 dev eth3
+    branch:
+      kind: linux
+      binds: [daemons:/etc/frr/daemons, branch.conf:/etc/frr/frr.conf]
+      exec:
+        - ip addr add 10.255.0.2/32 dev lo
+        - ip addr add 10.0.12.2/30 dev eth1
+        - ip addr add 10.0.23.1/30 dev eth2
+        - ip addr add 192.168.2.1/24 dev eth3
+    dc:
+      kind: linux
+      binds: [daemons:/etc/frr/daemons, dc.conf:/etc/frr/frr.conf]
+      exec:
+        - ip addr add 10.255.0.3/32 dev lo
+        - ip addr add 10.0.13.2/30 dev eth1
+        - ip addr add 10.0.23.2/30 dev eth2
+        - ip addr add 192.168.3.1/24 dev eth3
+    pc-hq:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - ip addr add 192.168.1.10/24 dev eth1
+        - ip route replace default via 192.168.1.1
+    pc-branch:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - ip addr add 192.168.2.10/24 dev eth1
+        - ip route replace default via 192.168.2.1
+    pc-dc:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - ip addr add 192.168.3.10/24 dev eth1
+        - ip route replace default via 192.168.3.1
+  links:
+    - endpoints: ["hq:eth1", "branch:eth1"]
+    - endpoints: ["hq:eth2", "dc:eth1"]
+    - endpoints: ["branch:eth2", "dc:eth2"]
+    - endpoints: ["hq:eth3", "pc-hq:eth1"]
+    - endpoints: ["branch:eth3", "pc-branch:eth1"]
+    - endpoints: ["dc:eth3", "pc-dc:eth1"]

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>NetOps</title>
+<style>
+body{font-family:-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;max-width:1000px}
+h1{margin:0 0 4px}.sub{color:#94a3b8;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.card{background:#1e293b;border-radius:10px;padding:16px;margin-bottom:16px}
+.grid .card{margin-bottom:0}
+.big{font-size:28px;font-weight:700}
+.ok{color:#4ade80}.bad{color:#f87171}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #334155}
+pre{background:#0f172a;padding:8px;border-radius:6px;overflow-x:auto;font-size:12px}
+</style></head><body>
+<h1>NetOps</h1><div class="sub" id="updated">Loading...</div>
+<div class="grid">
+  <div class="card"><div>Routers online</div><div class="big" id="online">-</div></div>
+  <div class="card"><div>Site links OK</div><div class="big" id="links">-</div></div>
+  <div class="card"><div>Routers with config drift</div><div class="big" id="drift">-</div></div>
+</div>
+<div class="card"><h3>Devices</h3><table id="devices"></table></div>
+<div class="card"><h3>Site connectivity</h3><table id="conn"></table></div>
+<div class="card"><h3>Config drift</h3><div id="driftdetail"></div></div>
+<div class="card"><h3>Alert history</h3><pre id="alerts"></pre></div>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get = async p => (await fetch(p)).json();
+const tag = (ok, yes, no) => '<span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? yes : no) + '</span>';
+const $ = id => document.getElementById(id);
+
+async function refresh() {
+  try {
+    const [dev, conn, drift, alerts] = await Promise.all(
+      [get('/devices'), get('/connectivity'), get('/drift'), get('/alerts')]);
+
+    const up = dev.filter(d => d.online).length;
+    const okLinks = conn.filter(c => c.ok).length;
+    const drifted = drift.filter(d => d.drifted).length;
+    $('online').textContent = up + '/' + dev.length;
+    $('online').className = 'big ' + (up === dev.length ? 'ok' : 'bad');
+    $('links').textContent = okLinks + '/' + conn.length;
+    $('links').className = 'big ' + (okLinks === conn.length ? 'ok' : 'bad');
+    $('drift').textContent = drifted;
+    $('drift').className = 'big ' + (drifted === 0 ? 'ok' : 'bad');
+
+    $('devices').innerHTML = '<tr><th>Name</th><th>Router ID</th><th>Status</th><th>OSPF neighbours</th></tr>' +
+      dev.map(d => '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.router_id) + '</td><td>' +
+        tag(d.online, 'Online', 'Offline') + '</td><td>' +
+        tag(d.ospf_neighbours_full === 2, d.ospf_neighbours_full + '/2', d.ospf_neighbours_full + '/2') +
+        '</td></tr>').join('');
+
+    $('conn').innerHTML = '<tr><th>From</th><th>To</th><th>Result</th></tr>' +
+      conn.map(c => '<tr><td>' + esc(c.from) + '</td><td>' + esc(c.to) + '</td><td>' +
+        tag(c.ok, 'OK', 'FAIL') + '</td></tr>').join('');
+
+    $('driftdetail').innerHTML = drift.map(d =>
+      '<div><b>' + esc(d.name) + '</b> ' + tag(!d.drifted, 'matches golden config', 'DRIFT DETECTED') +
+      (d.drifted ? '<pre>' + esc(d.diff.join('\n')) + '</pre>' : '') + '</div>').join('');
+
+    $('alerts').textContent = alerts.length ? alerts.join('\n') : 'No alerts yet';
+    $('updated').textContent = 'Last updated ' + new Date().toLocaleTimeString() + ' (refreshes every 10s)';
+  } catch (e) {
+    $('updated').textContent = 'Cannot reach API: ' + e;
+  }
+  setTimeout(refresh, 10000);
+}
+refresh();
+</script></body></html>

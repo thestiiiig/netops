@@ -56,3 +56,9 @@ def alerts():
     p = pathlib.Path("alerts.log")
     lines = p.read_text().splitlines() if p.exists() else []
     return list(reversed(lines[-50:]))
+
+from fastapi.responses import FileResponse
+
+@app.get("/")
+def home():
+    return FileResponse("dashboard.html")

@@ -1,3 +1,13 @@
+# monitor.py
+# PURPOSE: One-off health check of the whole network, printed to the screen.
+# CHECKS:  1) Are the routers running?
+#          2) Does each router have both OSPF neighbours (is routing healthy)?
+#          3) Can every site's PC reach every other site's PC?
+#          4) Has any router's config drifted from its golden copy?
+# OUTPUT:  Any problem is printed as an ALERT and appended, with a timestamp,
+#          to alerts.log (which the dashboard displays).
+# RUN IT:  python3 monitor.py
+
 import subprocess, difflib, pathlib, datetime
 
 ROUTERS = ["hq", "branch", "dc"]

@@ -1,3 +1,13 @@
+# measure.py
+# PURPOSE: Tests how well the network survives a link failure.
+# HOW IT WORKS: Sends a fast stream of pings (20 per second) from the HQ PC to
+#          the DC PC, cuts the HQ-DC link partway through, then counts how many
+#          pings got no reply. Each lost ping is about 0.05s of outage. Repeats
+#          3 times, restoring the link and waiting 45s for OSPF to settle.
+# NEEDS:   The iputils version of ping installed inside the pc-hq container.
+# WARNING: It deliberately takes the HQ-DC link down. Takes about 2.5 minutes.
+# RUN IT:  python3 measure.py
+
 import subprocess, time, re
 
 CNT, GAP = 200, 0.05   # 200 pings, one every 0.05s = about 10 seconds

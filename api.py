@@ -1,3 +1,14 @@
+# api.py
+# PURPOSE: A small web service (FastAPI) that serves live network data, so the
+#          dashboard (or any other tool) can ask for it over HTTP.
+# ADDRESSES: /devices (router up/down + OSPF neighbours), /connectivity (site-to-
+#          site pings), /drift (config differences vs golden/), /alerts (history
+#          from alerts.log), and / (the dashboard page, dashboard.html).
+# HOW IT WORKS: Each address runs the same kind of "docker exec" checks as
+#          monitor.py, then returns the results as JSON data.
+# RUN IT:  uvicorn api:app --reload --port 8000
+#          then open http://127.0.0.1:8000/
+
 import subprocess, difflib, pathlib
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

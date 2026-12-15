@@ -1,3 +1,13 @@
+# backup.py
+# PURPOSE: Saves a copy of every router's settings (its "running config"),
+#          like a safety net you take before making changes.
+# HOW IT WORKS: For each router (hq, branch, dc) it asks the router to print
+#          its configuration using "docker exec ... vtysh", then saves the text
+#          to backups/<router>_<timestamp>.cfg.
+# RUN IT:  python3 backup.py
+# NOTE:    The golden/ folder holds known-good copies of these backups.
+#          monitor.py and api.py compare live configs against them.
+
 import subprocess, datetime, pathlib
 
 DEVICES = ["hq", "branch", "dc"]
